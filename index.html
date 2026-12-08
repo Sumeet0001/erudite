@@ -137,7 +137,8 @@ async function embed(texts){const e=await getEmbedder();
 const dot=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
 
 async function addText(book,text){
-  const cs=chunk(text,book);if(!cs.length)return 0;
+  const have=new Set((await allChunks()).map(c=>c.text));
+  const cs=chunk(text,book).filter(c=>!have.has(c.text));if(!cs.length)return 0;
   for(let i=0;i<cs.length;i+=16){
     const part=cs.slice(i,i+16);const vs=await embed(part.map(c=>c.text));
     part.forEach((c,j)=>c.vec=vs[j]);await putChunks(part);
@@ -145,13 +146,23 @@ async function addText(book,text){
   return cs.length}
 
 /* ---------- the thinker (small model, runs on the phone GPU) ---------- */
-let engine;
-async function getEngine(){
-  if(engine)return engine;
-  if(!navigator.gpu)return null;
-  try{const wl=await import(WL);
-    engine=await wl.CreateMLCEngine(MODEL,{initProgressCallback:p=>say(p.text)});
-    return engine}catch(e){console.error(e);say("The thinker could not start. Showing passages only.");return null}}
+let gen;
+async function getThinker(){
+  if(gen)return gen;
+  if(navigator.gpu){
+    try{const wl=await import(WL);
+      const eng=await wl.CreateMLCEngine(MODEL,{initProgressCallback:p=>say(p.text)});
+      gen=async(messages,onTok)=>{
+        const st=await eng.chat.completions.create({stream:true,temperature:0.3,max_tokens:450,messages});
+        for await(const part of st)onTok(part.choices[0]?.delta?.content||"")};
+      return gen}catch(e){console.error(e)}}
+  try{say("Loading the basic thinker. One-time download of about 400 MB.");
+    const {pipeline,TextStreamer}=await import(TF);
+    const g=await pipeline("text-generation","onnx-community/Qwen2.5-0.5B-Instruct",{dtype:"q4"});
+    gen=async(messages,onTok)=>{
+      const st=new TextStreamer(g.tokenizer,{skip_prompt:true,skip_special_tokens:true,callback_function:onTok});
+      await g(messages,{max_new_tokens:350,do_sample:false,streamer:st})};
+    return gen}catch(e){console.error(e);return null}}
 
 /* ---------- UI ---------- */
 function show(tab){
@@ -179,11 +190,11 @@ async function refreshHero(){
 $("#pick").onclick=()=>$("#file").click();
 $("#file").onchange=async e=>{
   for(const f of e.target.files){const t=await f.text();await addText(f.name.replace(/\.(txt|md)$/i,""),t)}
-  e.target.value="";say("Saved to your library.");renderBooks();refreshHero()};
+  e.target.value="";say("Library updated. Duplicate passages are skipped.");renderBooks();refreshHero()};
 $("#addPaste").onclick=async()=>{
   const t=$("#paste").value.trim(),b=$("#title").value.trim()||"Note "+new Date().toLocaleDateString();
   if(!t){say("Paste some text first.");return}
-  await addText(b,t);$("#paste").value="";$("#title").value="";say("Saved to your library.");renderBooks();refreshHero()};
+  await addText(b,t);$("#paste").value="";$("#title").value="";say("Library updated. Duplicate passages are skipped.");renderBooks();refreshHero()};
 
 $("#exp").onclick=async()=>{
   const all=(await allChunks()).map(c=>({book:c.book,n:c.n,text:c.text,vec:Array.from(c.vec)}));
@@ -214,7 +225,8 @@ async function ask(text){
   if(!all.length){ae.textContent="Your library is empty. Add something in Library first.";say("");return}
   say("Searching your library…");
   const [qv]=await embed([text]);
-  const hits=all.map(c=>({c,s:dot(qv,c.vec)})).sort((a,b)=>b.s-a.s).slice(0,4).filter(h=>h.s>0.25);
+  const seen=new Set();
+  const hits=all.map(c=>({c,s:dot(qv,c.vec)})).sort((a,b)=>b.s-a.s).filter(h=>!seen.has(h.c.text)&&seen.add(h.c.text)).slice(0,4).filter(h=>h.s>0.25);
   if(!hits.length){ae.textContent="Your library does not seem to cover this. Try adding a book that speaks to it, or describe the situation differently.";say("");return}
 
   const src=document.createElement("details");src.open=true;
@@ -224,15 +236,14 @@ async function ask(text){
     const p=document.createElement("div");p.textContent=h.c.text;d.append(b,p);src.append(d)});
   chat.append(src);down();
 
-  const eng=await getEngine();
-  if(!eng){say(navigator.gpu?"":"This iOS version cannot run the thinker yet. Showing passages only.");
-    ae.textContent="Here are the most relevant passages. Update iOS to get written answers.";return}
+  const think=await getThinker();
+  if(!think){say("");ae.textContent="The thinker could not start on this device, so here are the most relevant passages.";return}
   say("Thinking…");ae.textContent="";src.open=false;
   const ctx=hits.map((h,i)=>`[${i+1}] (${h.c.book}) ${h.c.text}`).join("\n\n");
-  const stream=await eng.chat.completions.create({stream:true,temperature:0.3,max_tokens:450,messages:[
+  await think([
     {role:"system",content:"You are Erudite, a calm and wise personal advisor. Answer ONLY from the numbered passages. Cite them like [1]. If they do not address the question, say so plainly. Be concise. Structure: what the books say, where they differ (only if they do), one principle to remember, one action for today. Never invent quotes."},
-    {role:"user",content:`Passages:\n${ctx}\n\nMy situation: ${text}`}]});
-  for await(const part of stream){ae.textContent+=part.choices[0]?.delta?.content||"";down()}
+    {role:"user",content:`Passages:\n${ctx}\n\nMy situation: ${text}`}],
+    t=>{ae.textContent+=t;down()});
   say("")}
 
 refreshHero();
