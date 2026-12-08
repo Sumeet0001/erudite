@@ -13,10 +13,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-:root{--bg:#f2f2f7;--card:#fff;--ink:#000;--mute:#6c6c70;--line:#d1d1d6;--acc:#a8324a;--accink:#fff;--ok:#2e9e5b;
+:root{--bg:#f2f2f7;--card:#fff;--ink:#000;--mute:#6c6c70;--line:#d1d1d6;--acc:#3b4cca;--accink:#fff;--ok:#2e9e5b;
 --sans:-apple-system,"SF Pro Text",system-ui,sans-serif;--serif:ui-serif,"New York","Iowan Old Style",Georgia,serif;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
-@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#fff;--mute:#98989f;--line:#38383a;--acc:#ff7a93;--accink:#1a0a0e;--ok:#4cd27a}}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#fff;--mute:#98989f;--line:#38383a;--acc:#8c9cff;--accink:#0b1020;--ok:#4cd27a}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:17px/1.45 var(--sans);display:flex;flex-direction:column;overflow:hidden}
@@ -187,7 +187,7 @@ function chunk(text,book){
     if((cur+" "+p).length>800&&cur){out.push(cur);cur=p}else cur=cur?cur+" "+p:p;
   }
   if(cur)out.push(cur);
-  return out.map((t,i)=>({book,n:i+1,text:t}));
+  return out.filter(t=>t.length>=60).map((t,i)=>({book,n:i+1,text:t}));
 }
 
 /* ---------- readiness state ---------- */
@@ -256,20 +256,27 @@ async function readPdf(file,book){
   return addChunks(book,cs,40)}
 
 /* ---------- the thinker ---------- */
-let thinkP;
+let thinkP,ENG=null;
+const TIERS=["Qwen2.5-1.5B-Instruct-q4f16_1-MLC","Qwen2.5-1.5B-Instruct-q4f32_1-MLC","Qwen2.5-0.5B-Instruct-q4f16_1-MLC","Qwen2.5-0.5B-Instruct-q4f32_1-MLC"];
 async function getThinker(){thinkP||=loadThinker();const g=await thinkP;if(!g)thinkP=null;return g}
+async function dropThinker(){thinkP=null;S.think="off";try{await ENG?.unload()}catch{}ENG=null;renderSetup()}
 async function loadThinker(){
   S.think="loading";renderSetup();
   try{
-    if(navigator.gpu){try{
-      task="Loading the thinker";busy(task,"Starting",null);
+    if(navigator.gpu){
       const wl=await import(WL);
-      const eng=await wl.CreateMLCEngine(MODEL,{initProgressCallback:p=>busy(task,p.text,p.progress*100)});
-      S.kind="gpu";S.think="ready";flag("think","1");
-      return async(messages,onTok)=>{
-        const st=await eng.chat.completions.create({stream:true,temperature:0.3,max_tokens:450,messages});
-        for await(const part of st)onTok(part.choices[0]?.delta?.content||"")};
-    }catch(e){console.error(e)}}
+      for(let t=+(flag("tier")||0);t<TIERS.length;t++){
+        try{
+          task=t<2?"Loading the thinker":"Loading a smaller thinker";busy(task,"Starting",null);
+          flag("loading","1");flag("tier",t);
+          ENG=await wl.CreateMLCEngine(TIERS[t],{initProgressCallback:p=>busy(task,p.text,p.progress*100)});
+          flag("loading","0");S.kind="gpu";S.think="ready";flag("think","1");
+          const eng=ENG;
+          return async(messages,onTok)=>{
+            const st=await eng.chat.completions.create({stream:true,temperature:0.3,max_tokens:450,messages});
+            for await(const part of st)onTok(part.choices[0]?.delta?.content||"")};
+        }catch(e){console.error(e);flag("loading","0");try{await ENG?.unload()}catch{}ENG=null}}
+      return null}
     task="Loading the basic thinker";busy(task,"One-time download, about 400 MB",0);
     const {pipeline,TextStreamer}=await import(TF);
     const g=await pipeline("text-generation","onnx-community/Qwen2.5-0.5B-Instruct",{dtype:"q4",progress_callback:prog});
@@ -324,7 +331,7 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 async function getStats(load=true){
   if(STATS)return STATS;
   if(!load&&S.embed!=="ready")return null;
-  const all=await allChunks();if(!all.length)return null;
+  const all=(await allChunks()).filter(c=>c.text.length>=60);if(!all.length)return null;
   PROTO||=await embed(LEAVES.map(l=>l.d));
   const cls=new Map(),leaf=LEAVES.map(()=>0),books={},bt={};let un=0;
   for(const c of all){
@@ -442,7 +449,7 @@ $("#impf").onchange=async e=>{
 const q=$("#q");
 q.oninput=()=>{q.style.height="auto";q.style.height=Math.min(q.scrollHeight,120)+"px"};
 $("#comp").onsubmit=async e=>{e.preventDefault();
-  const text=q.value.trim();if(!text)return;
+  const text=q.value.trim();if(text.length<3){say("Describe your situation in a few words.");return}
   q.value="";q.style.height="auto";$("#go").disabled=true;
   try{await work(()=>ask(text))}catch(err){console.error(err);say("Something went wrong: "+err.message)}
   $("#go").disabled=false};
@@ -454,7 +461,7 @@ async function ask(text){
   const ae=document.createElement("div");ae.className="a";chat.append(ae);
   const main=$("#vAsk");const down=()=>main.scrollTop=main.scrollHeight;
 
-  const all=await allChunks();
+  const all=(await allChunks()).filter(c=>c.text.length>=60);
   if(!all.length){ae.textContent="Your library is empty. Add something in Library first.";return}
   busy("Searching your library","Finding the most relevant passages");
   const [qv]=await embed([text]);
@@ -474,24 +481,32 @@ async function ask(text){
     const p=document.createElement("div");p.textContent=h.c.text;d.append(b,p);src.append(d)});
   chat.append(src);down();
 
-  const think=await getThinker();
-  if(!think){ae.textContent="The thinker could not start on this device, so here are the most relevant passages.";return}
-  busy("Thinking",`Reading ${hits.length} passages and writing an answer`);
-  src.open=false;
   const ctx=hits.map((h,i)=>`[${i+1}] (${h.c.book}) ${h.c.text}`).join("\n\n");
-  let first=true;
-  await think([
+  const msgs=[
     {role:"system",content:"You are Erudite, a calm and wise personal advisor. Answer ONLY from the numbered passages. Cite them like [1]. If they do not address the question, say so plainly. Be concise. Structure: what the books say, where they differ (only if they do), one principle to remember, one action for today. Never invent quotes."},
-    {role:"user",content:`Passages:\n${ctx}\n\nMy situation: ${text}`}],
-    t=>{if(first){idle();first=false}ae.textContent+=t;down()})}
+    {role:"user",content:`Passages:\n${ctx}\n\nMy situation: ${text}`}];
+  for(let attempt=0;attempt<2;attempt++){
+    const think=await getThinker();
+    if(!think){idle();ae.textContent="The thinker could not start on this phone, so only the passages are shown. Close other apps and try again.";return}
+    busy("Thinking",`Reading ${hits.length} passages and writing an answer`);ae.textContent="";
+    let first=true;
+    try{await think(msgs,t=>{if(first){idle();src.open=false;first=false}ae.textContent+=t;down()});return}
+    catch(err){console.error(err);await dropThinker()}}
+  idle();ae.textContent="The thinker stopped twice, usually because the iPhone ran short of memory. Close other apps, reopen Erudite and try again. Your passages are above."}
 
 /* ---------- start ---------- */
 refreshAll();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
-(async()=>{ // warm up in the background so answers are ready when you ask
+async function purgeTiny(){const all=await allChunks();const t=all.filter(c=>c.text.length<60);if(t.length)await tx("readwrite",x=>t.forEach(c=>x.delete(c.id)))}
+(async()=>{
   try{await navigator.storage?.persist?.()}catch{}
-  try{if(flag("embed"))await getEmbedder();
-      if(flag("think")&&(await allChunks()).length)await getThinker()}catch(e){console.error(e)}})();
+  try{await purgeTiny()}catch{}
+  await refreshAll();
+  if(flag("loading")==="1"){flag("loading","0");flag("tier",Math.min(+(flag("tier")||0)+1,TIERS.length-1));
+    say("The thinker ran out of memory last time. Switching to a smaller one.")}
+  if(flag("warm")==="1"){flag("warm","0");say("Started in safe mode after a memory problem. Models load when you ask.");return}
+  try{if(flag("embed")){flag("warm","1");await getEmbedder();flag("warm","0")}}catch(e){flag("warm","0");console.error(e)}
+})();
 </script>
 </body>
 </html>
