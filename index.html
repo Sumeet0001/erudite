@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Erudite</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eceee8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Erudite">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#eceee8;--card:#f8f9f5;--ink:#1b2a2e;--mute:#5d6b6b;--line:#d3d8d0;--acc:#8a2f3c;--accink:#fff;
+--serif:ui-serif,"Iowan Old Style","New York",Palatino,Georgia,serif;--sans:-apple-system,system-ui,"Helvetica Neue",sans-serif;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121a1c;--card:#1a2427;--ink:#e6e9e3;--mute:#93a1a1;--line:#2b383b;--acc:#d9808c;--accink:#1b1014}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--serif);font-size:18px;line-height:1.6;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:baseline;gap:18px;padding:12px 20px 8px;border-bottom:1px solid var(--line)}
+header h1{font-size:24px;margin:0;font-weight:600;letter-spacing:.01em}
+nav{display:flex;gap:4px;margin-left:auto;font-family:var(--sans)}
+nav button{background:none;border:0;color:var(--mute);font:500 15px var(--sans);padding:6px 10px;border-radius:8px}
+nav button[aria-current=true]{color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+#status{font:13px var(--sans);color:var(--mute);padding:6px 20px;min-height:30px}
+main{flex:1;overflow-y:auto;padding:8px 20px 24px;-webkit-overflow-scrolling:touch}
+.wrap{max-width:640px;margin:0 auto}
+.hero{padding:8vh 0 0}
+.hero h2{font-size:30px;line-height:1.25;margin:0 0 12px;font-weight:500}
+.hero p{color:var(--mute);margin:0 0 8px}
+.q{font-family:var(--sans);font-size:15px;color:var(--mute);margin:26px 0 6px}
+.a{border-left:3px solid var(--acc);padding:2px 0 2px 16px;margin-bottom:8px;white-space:pre-wrap}
+details{font:14px/1.5 var(--sans);color:var(--mute);margin:6px 0 4px}
+details summary{cursor:pointer;padding:4px 0}
+.src{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;color:var(--ink);font:15px/1.55 var(--serif)}
+.src b{font:600 13px var(--sans);display:block;color:var(--mute);margin-bottom:4px}
+form.comp{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--bg)}
+form.comp textarea{flex:1;resize:none;font:17px/1.4 var(--serif);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;max-height:120px}
+button.p{background:var(--acc);color:var(--accink);border:0;border-radius:12px;padding:0 18px;font:600 16px var(--sans)}
+button.p:disabled{opacity:.45}
+button.s{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font:500 15px var(--sans)}
+button.s.danger{color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=text],textarea.big{width:100%;font:17px var(--serif);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0}
+textarea.big{min-height:130px}
+h3{font-size:20px;margin:26px 0 6px;font-weight:600}
+.book{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.book span{flex:1}.book small{display:block;color:var(--mute);font:13px var(--sans)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>Erudite</h1>
+  <nav>
+    <button id="tAsk" aria-current="true">Ask</button>
+    <button id="tLib" aria-current="false">Library</button>
+  </nav>
+</header>
+<div id="status" role="status"></div>
+
+<main id="vAsk"><div class="wrap" id="chat">
+  <div class="hero" id="hero">
+    <h2>Describe a situation. Get an answer from the books you chose.</h2>
+    <p id="heroSub">Your library is empty. Open Library and add a book, a note, or a quote first.</p>
+  </div>
+</div></main>
+
+<main id="vLib" hidden><div class="wrap">
+  <h3 style="margin-top:8px">Add text</h3>
+  <p style="color:var(--mute);font-size:16px;margin:0 0 6px">Upload .txt or .md files, or paste a quote or note. Everything stays on this phone.</p>
+  <input type="text" id="title" placeholder="Title (book, author, or note name)">
+  <textarea class="big" id="paste" placeholder="Paste text here"></textarea>
+  <div class="row">
+    <button class="p" style="padding:10px 18px" id="addPaste">Save to library</button>
+    <button class="s" id="pick">Upload file</button>
+    <input type="file" id="file" accept=".txt,.md,text/plain" multiple hidden>
+  </div>
+  <h3>Your library</h3>
+  <div id="books"></div>
+  <h3>Backup</h3>
+  <p style="color:var(--mute);font-size:16px;margin:0 0 6px">iOS can clear web app storage if it runs low on space. Save a backup now and then.</p>
+  <div class="row">
+    <button class="s" id="exp">Export backup</button>
+    <button class="s" id="imp">Import backup</button>
+    <input type="file" id="impf" accept=".json" hidden>
+  </div>
+</div></main>
+
+<form class="comp" id="comp">
+  <textarea id="q" rows="1" placeholder="What is on your mind?"></textarea>
+  <button class="p" id="go" type="submit">Ask</button>
+</form>
+
+<script type="module">
+const TF="https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.0/+esm";
+const WL="https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.78/+esm";
+const MODEL="Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
+const $=s=>document.querySelector(s);
+const say=t=>$("#status").textContent=t||"";
+
+/* ---------- storage (IndexedDB, on this phone only) ---------- */
+const DB=new Promise((res,rej)=>{const r=indexedDB.open("erudite",1);
+  r.onupgradeneeded=()=>r.result.createObjectStore("chunks",{keyPath:"id",autoIncrement:true});
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function tx(mode,fn){const d=await DB;return new Promise((res,rej)=>{
+  const t=d.transaction("chunks",mode);const out=fn(t.objectStore("chunks"));
+  t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error)})}
+const allChunks=()=>tx("readonly",s=>s.getAll());
+async function putChunks(list){await tx("readwrite",s=>list.forEach(c=>s.put(c)))}
+async function delBook(b){const all=await allChunks();await tx("readwrite",s=>all.filter(c=>c.book===b).forEach(c=>s.delete(c.id)))}
+
+/* ---------- chunking ---------- */
+function chunk(text,book){
+  const paras=text.replace(/\r/g,"").split(/\n\s*\n/).map(p=>p.replace(/\s+/g," ").trim()).filter(Boolean);
+  const out=[];let cur="";
+  for(let p of paras){
+    while(p.length>900){const cut=p.lastIndexOf(". ",800);const k=cut>300?cut+1:800;out.push(p.slice(0,k).trim());p=p.slice(k).trim()}
+    if((cur+" "+p).length>800&&cur){out.push(cur);cur=p}else cur=cur?cur+" "+p:p;
+  }
+  if(cur)out.push(cur);
+  return out.map((t,i)=>({book,n:i+1,text:t}));
+}
+
+/* ---------- search by meaning (runs in the browser) ---------- */
+let embedder;
+async function getEmbedder(){
+  if(!embedder){say("Preparing search. One-time download of about 25 MB.");
+    const {pipeline}=await import(TF);
+    embedder=await pipeline("feature-extraction","Xenova/all-MiniLM-L6-v2",{dtype:"q8"});}
+  return embedder}
+async function embed(texts){const e=await getEmbedder();
+  const o=await e(texts,{pooling:"mean",normalize:true});return o.tolist().map(v=>Float32Array.from(v))}
+const dot=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
+
+async function addText(book,text){
+  const cs=chunk(text,book);if(!cs.length)return 0;
+  for(let i=0;i<cs.length;i+=16){
+    const part=cs.slice(i,i+16);const vs=await embed(part.map(c=>c.text));
+    part.forEach((c,j)=>c.vec=vs[j]);await putChunks(part);
+    say(`Reading "${book}": ${Math.min(i+16,cs.length)} of ${cs.length} passages`);}
+  return cs.length}
+
+/* ---------- the thinker (small model, runs on the phone GPU) ---------- */
+let engine;
+async function getEngine(){
+  if(engine)return engine;
+  if(!navigator.gpu)return null;
+  try{const wl=await import(WL);
+    engine=await wl.CreateMLCEngine(MODEL,{initProgressCallback:p=>say(p.text)});
+    return engine}catch(e){console.error(e);say("The thinker could not start. Showing passages only.");return null}}
+
+/* ---------- UI ---------- */
+function show(tab){
+  $("#vAsk").hidden=tab!=="ask";$("#vLib").hidden=tab!=="lib";$("#comp").hidden=tab!=="ask";
+  $("#tAsk").setAttribute("aria-current",tab==="ask");$("#tLib").setAttribute("aria-current",tab==="lib");
+  if(tab==="lib")renderBooks()}
+$("#tAsk").onclick=()=>show("ask");$("#tLib").onclick=()=>show("lib");
+
+async function renderBooks(){
+  const all=await allChunks();const m={};all.forEach(c=>m[c.book]=(m[c.book]||0)+1);
+  const box=$("#books");box.textContent="";
+  const names=Object.keys(m);
+  if(!names.length){box.textContent="Nothing here yet.";box.style.color="var(--mute)"}
+  names.forEach(b=>{const d=document.createElement("div");d.className="book";
+    d.innerHTML="<span></span>";d.firstChild.textContent=b;
+    const sm=document.createElement("small");sm.textContent=m[b]+" passages";d.firstChild.append(sm);
+    const x=document.createElement("button");x.className="s danger";x.textContent="Remove";
+    x.onclick=async()=>{if(confirm('Remove "'+b+'" from your library?')){await delBook(b);renderBooks();refreshHero()}};
+    d.append(x);box.append(d)});
+}
+async function refreshHero(){
+  const n=(await allChunks()).length;
+  $("#heroSub").textContent=n?`${n} passages ready. Ask about anything you are facing.`:"Your library is empty. Open Library and add a book, a note, or a quote first."}
+
+$("#pick").onclick=()=>$("#file").click();
+$("#file").onchange=async e=>{
+  for(const f of e.target.files){const t=await f.text();await addText(f.name.replace(/\.(txt|md)$/i,""),t)}
+  e.target.value="";say("Saved to your library.");renderBooks();refreshHero()};
+$("#addPaste").onclick=async()=>{
+  const t=$("#paste").value.trim(),b=$("#title").value.trim()||"Note "+new Date().toLocaleDateString();
+  if(!t){say("Paste some text first.");return}
+  await addText(b,t);$("#paste").value="";$("#title").value="";say("Saved to your library.");renderBooks();refreshHero()};
+
+$("#exp").onclick=async()=>{
+  const all=(await allChunks()).map(c=>({book:c.book,n:c.n,text:c.text,vec:Array.from(c.vec)}));
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(all)],{type:"application/json"}));
+  a.download="erudite-backup.json";a.click()};
+$("#imp").onclick=()=>$("#impf").click();
+$("#impf").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const list=JSON.parse(await f.text()).map(c=>({...c,vec:Float32Array.from(c.vec)}));
+  await putChunks(list);e.target.value="";say("Backup restored.");renderBooks();refreshHero()};
+
+const q=$("#q");
+q.oninput=()=>{q.style.height="auto";q.style.height=Math.min(q.scrollHeight,120)+"px"};
+$("#comp").onsubmit=async e=>{e.preventDefault();
+  const text=q.value.trim();if(!text)return;
+  q.value="";q.style.height="auto";$("#go").disabled=true;
+  try{await ask(text)}catch(err){console.error(err);say("Something went wrong: "+err.message)}
+  $("#go").disabled=false};
+
+async function ask(text){
+  $("#hero")?.remove();
+  const chat=$("#chat");
+  const qe=document.createElement("div");qe.className="q";qe.textContent=text;chat.append(qe);
+  const ae=document.createElement("div");ae.className="a";chat.append(ae);
+  const main=$("#vAsk");const down=()=>main.scrollTop=main.scrollHeight;
+
+  const all=await allChunks();
+  if(!all.length){ae.textContent="Your library is empty. Add something in Library first.";say("");return}
+  say("Searching your library…");
+  const [qv]=await embed([text]);
+  const hits=all.map(c=>({c,s:dot(qv,c.vec)})).sort((a,b)=>b.s-a.s).slice(0,4).filter(h=>h.s>0.25);
+  if(!hits.length){ae.textContent="Your library does not seem to cover this. Try adding a book that speaks to it, or describe the situation differently.";say("");return}
+
+  const src=document.createElement("details");src.open=true;
+  src.innerHTML="<summary>From your library</summary>";
+  hits.forEach((h,i)=>{const d=document.createElement("div");d.className="src";
+    const b=document.createElement("b");b.textContent=`[${i+1}] ${h.c.book}, passage ${h.c.n}`;
+    const p=document.createElement("div");p.textContent=h.c.text;d.append(b,p);src.append(d)});
+  chat.append(src);down();
+
+  const eng=await getEngine();
+  if(!eng){say(navigator.gpu?"":"This iOS version cannot run the thinker yet. Showing passages only.");
+    ae.textContent="Here are the most relevant passages. Update iOS to get written answers.";return}
+  say("Thinking…");ae.textContent="";src.open=false;
+  const ctx=hits.map((h,i)=>`[${i+1}] (${h.c.book}) ${h.c.text}`).join("\n\n");
+  const stream=await eng.chat.completions.create({stream:true,temperature:0.3,max_tokens:450,messages:[
+    {role:"system",content:"You are Erudite, a calm and wise personal advisor. Answer ONLY from the numbered passages. Cite them like [1]. If they do not address the question, say so plainly. Be concise. Structure: what the books say, where they differ (only if they do), one principle to remember, one action for today. Never invent quotes."},
+    {role:"user",content:`Passages:\n${ctx}\n\nMy situation: ${text}`}]});
+  for await(const part of stream){ae.textContent+=part.choices[0]?.delta?.content||"";down()}
+  say("")}
+
+refreshHero();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
