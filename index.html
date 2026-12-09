@@ -273,7 +273,7 @@ async function loadThinker(){
           flag("loading","0");S.kind="gpu";S.think="ready";flag("think","1");
           const eng=ENG;
           return async(messages,onTok)=>{
-            const st=await eng.chat.completions.create({stream:true,temperature:0.3,max_tokens:450,messages});
+            const st=await eng.chat.completions.create({stream:true,temperature:0.3,max_tokens:300,messages});
             for await(const part of st)onTok(part.choices[0]?.delta?.content||"")};
         }catch(e){console.error(e);flag("loading","0");try{await ENG?.unload()}catch{}ENG=null}}
       return null}
@@ -283,7 +283,7 @@ async function loadThinker(){
     S.kind="basic";S.think="ready";flag("think","1");
     return async(messages,onTok)=>{
       const st=new TextStreamer(g.tokenizer,{skip_prompt:true,skip_special_tokens:true,callback_function:onTok});
-      await g(messages,{max_new_tokens:350,do_sample:false,streamer:st})};
+      await g(messages,{max_new_tokens:250,do_sample:false,streamer:st})};
   }catch(e){console.error(e);S.think="off";return null}
   finally{renderSetup();idle()}}
 
@@ -483,7 +483,7 @@ async function ask(text){
 
   const ctx=hits.map((h,i)=>`[${i+1}] (${h.c.book}) ${h.c.text}`).join("\n\n");
   const msgs=[
-    {role:"system",content:"You are Erudite, a calm and wise personal advisor. Answer ONLY from the numbered passages. Cite them like [1]. If they do not address the question, say so plainly. Be concise. Structure: what the books say, where they differ (only if they do), one principle to remember, one action for today. Never invent quotes."},
+    {role:"system",content:"You are Erudite, a calm advisor. Use ONLY the numbered passages. Reply in simple plain English, under 120 words, in this order: 1) Answer: one or two clear sentences. 2) Why: what the books say, citing like [1]. 3) Do this today: one small concrete action. If the passages do not address the question, say so in one sentence. Never invent quotes or facts."},
     {role:"user",content:`Passages:\n${ctx}\n\nMy situation: ${text}`}];
   for(let attempt=0;attempt<2;attempt++){
     const think=await getThinker();
@@ -496,7 +496,7 @@ async function ask(text){
 
 /* ---------- start ---------- */
 refreshAll();
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"});
 async function purgeTiny(){const all=await allChunks();const t=all.filter(c=>c.text.length<60);if(t.length)await tx("readwrite",x=>t.forEach(c=>x.delete(c.id)))}
 (async()=>{
   try{await navigator.storage?.persist?.()}catch{}
