@@ -13,10 +13,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-:root{--bg:#f2f2f7;--card:#fff;--ink:#000;--mute:#6c6c70;--line:#d1d1d6;--acc:#3b4cca;--accink:#fff;--ok:#2e9e5b;
+:root{--trunk:#9c8265;--bg:#f2f2f7;--card:#fff;--ink:#000;--mute:#6c6c70;--line:#d1d1d6;--acc:#3b4cca;--accink:#fff;--ok:#2e9e5b;
 --sans:-apple-system,"SF Pro Text",system-ui,sans-serif;--serif:ui-serif,"New York","Iowan Old Style",Georgia,serif;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
-@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#fff;--mute:#98989f;--line:#38383a;--acc:#8c9cff;--accink:#0b1020;--ok:#4cd27a}}
+@media(prefers-color-scheme:dark){:root{--trunk:#7d6c58;--bg:#000;--card:#1c1c1e;--ink:#fff;--mute:#98989f;--line:#38383a;--acc:#8c9cff;--accink:#0b1020;--ok:#4cd27a}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:17px/1.45 var(--sans);display:flex;flex-direction:column;overflow:hidden}
@@ -58,6 +58,7 @@ ul.steps{list-style:none;margin:0 0 16px;padding:0;background:var(--card);border
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .q{align-self:flex-end;max-width:85%;background:var(--acc);color:var(--accink);padding:9px 14px;border-radius:18px 18px 4px 18px;margin:20px 0 12px auto;width:fit-content}
 .a{font:19px/1.6 var(--serif);white-space:pre-wrap;padding:0 2px}
+.a .ln{margin:0 0 4px}.a b{display:block;font:600 12px var(--sans);text-transform:uppercase;letter-spacing:.05em;color:var(--acc);margin:16px 0 2px}.a b:first-child{margin-top:0}
 details{font-size:14px;color:var(--mute);margin:10px 0}
 details summary{padding:6px 0;cursor:pointer}
 .src{background:var(--card);border-radius:12px;padding:10px 14px;margin:8px 0;color:var(--ink);font:16px/1.55 var(--serif)}
@@ -89,14 +90,16 @@ nav.tabs svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1
 @media(prefers-color-scheme:dark){.bch{color:hsl(var(--h) 75% 74%)}}
 .lb{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}.lb div{height:100%;border-radius:3px}
 .scope{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;color:var(--mute);padding:4px 12px}
+.dg{color:var(--mute);text-align:right;font-size:14px;max-width:62%;word-break:break-word}
+.grp select{background:none;border:0;color:var(--acc);font:17px var(--sans);max-width:62%}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<header><h1>Erudite</h1><span id="net" class="chip"><i></i><b>Online</b></span></header>
+<header><h1>Erudite</h1><div style="display:flex;gap:6px;align-items:center"><button class="link" id="newChat" hidden>New chat</button><span id="net" class="chip"><i></i><b>Online</b></span></div></header>
 <section id="hud" hidden role="status" aria-live="polite">
   <div class="spin"></div>
-  <div class="ht"><strong id="hTitle"></strong><small id="hDetail"></small><div class="track"><div id="bar"></div></div></div>
+  <div class="ht"><strong id="hTitle"></strong><small id="hDetail"></small><div class="track"><div id="bar"></div></div><small id="hStall" style="color:#d93025;margin:8px 0 0" hidden></small></div>
   <span id="hPct"></span><button class="link" id="hCancel" hidden>Cancel</button>
 </section>
 <div id="toast" role="status" hidden></div>
@@ -116,7 +119,7 @@ nav.tabs svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1
 <main id="vLib" hidden><div class="wrap">
   <div class="sec" style="margin-top:8px">Add to library</div>
   <div class="grp">
-    <div><input type="text" id="title" placeholder="Title, for example Deep Work - Cal Newport" autocapitalize="words"></div>
+    <div><input type="text" id="title" placeholder="Title, e.g. Deep Work" autocapitalize="words"></div>
     <div><textarea id="paste" placeholder="Paste a quote, note, or chapter"></textarea></div>
     <div class="row"><button class="s" id="addPaste">Save</button><button class="s" id="pick">Choose PDF or text file</button></div>
   </div>
@@ -129,6 +132,22 @@ nav.tabs svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1
     <div class="row"><span>Protection</span><span id="stProt" style="color:var(--mute);text-align:right">…</span></div>
   </div>
   <p class="note">Your library never leaves this phone.</p>
+  <div class="sec">Brain</div>
+  <div class="grp">
+    <div class="row"><span>Mode</span><select id="bMode"><option value="local">Private, on this phone</option><option value="deep">Deep, online advisor</option></select></div>
+    <div><input type="password" id="bKey" placeholder="API key (stays on this phone)" autocomplete="off" autocapitalize="off"></div>
+    <div><input type="text" id="bModel" list="mlist" placeholder="Model" autocapitalize="off" autocomplete="off"><datalist id="mlist"></datalist></div>
+    <div><input type="text" id="bBase" placeholder="Service address" autocapitalize="off" autocomplete="off"></div>
+    <div class="row"><button class="s" id="bTest">Test connection</button><button class="s" id="bGet">Get a free key</button></div>
+  </div>
+  <p class="note">Deep mode sends only your question and the few matching passages to the service, never your whole library. Free plans have daily limits. When one runs out, or you are offline, Erudite switches to private mode.</p>
+  <div class="sec">Thinker</div>
+  <div class="grp">
+    <div class="row"><span>Status</span><span class="dg" id="dgStat"></span></div>
+    <div class="row"><span>Graphics</span><span class="dg" id="dgGpu"></span></div>
+    <div class="row"><span>Last problem</span><span class="dg" id="dgErr"></span></div>
+    <div class="row"><button class="s" id="dgReset">Reset thinker</button><button class="s" id="dgSmall">Use smaller one</button></div>
+  </div>
   <div class="sec">Backup</div>
   <div class="grp"><div class="row"><button class="s" id="exp">Export</button><button class="s" id="imp">Import</button></div></div>
   <input type="file" id="impf" accept=".json" hidden>
@@ -153,17 +172,25 @@ const $=s=>document.querySelector(s);
 const flag=(k,v)=>{try{if(v===undefined)return localStorage.getItem("e_"+k);localStorage.setItem("e_"+k,v)}catch{}};
 
 /* ---------- status: always tell the person what is happening ---------- */
-let task="",cancel=false,STATS=null,PROTO=null,scope=null,cur="ask";
+let inWork=0,lastProg=Date.now(),task="",cancel=false,STATS=null,PROTO=null,scope=null,cur="ask";
 function busy(title,detail,pct,o={}){
+  lastProg=Date.now();$("#hStall").hidden=true;$("#hCancel").textContent="Cancel";
   $("#hud").hidden=false;$("#hTitle").textContent=title;$("#hDetail").textContent=detail||"";
   $(".track").classList.toggle("ind",pct==null);$("#bar").style.width=pct==null?"":Math.max(2,Math.min(100,pct))+"%";
   $("#hPct").textContent=pct==null?"":Math.round(pct)+"%";$("#hCancel").hidden=!o.cancel}
 const idle=()=>{$("#hud").hidden=true};
+setInterval(()=>{ // if nothing has moved for a while, say so and offer a way out
+  if($("#hud").hidden)return;const t=(Date.now()-lastProg)/1000;
+  if(t>90){const st=$("#hStall");st.hidden=false;
+    st.textContent=`No progress for ${t>150?Math.round(t/60)+" min":Math.round(t)+" sec"}. It may be stuck. Keep the screen on and Erudite open, or tap Stop.`;
+    const c=$("#hCancel");c.hidden=false;c.textContent="Stop"}},2000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(S.think==="loading"||S.embed==="loading"))say("Downloads pause while the app is in the background. Keep Erudite open.")});
 let tt;function say(t){const e=$("#toast");e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,5000)}
 const prog=p=>{if(p.status==="progress"&&p.file&&p.total)busy(task,`Downloading ${(p.loaded/1e6).toFixed(0)} of ${(p.total/1e6).toFixed(0)} MB`,p.progress)};
+const pl=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
 const fmtT=s=>s>90?Math.round(s/60)+" min":Math.round(s)+" sec";
 let lock;async function awake(on){try{if(on)lock=await navigator.wakeLock?.request("screen");else{await lock?.release();lock=null}}catch{}}
-async function work(fn){await awake(true);cancel=false;try{return await fn()}finally{await awake(false);idle()}}
+async function work(fn){inWork++;await awake(true);cancel=false;try{return await fn()}finally{inWork--;await awake(false);idle()}}
 const net=()=>{const on=navigator.onLine;$("#net").className="chip "+(on?"on":"off");$("#net b").textContent=on?"Online":"Offline"};
 addEventListener("online",net);addEventListener("offline",net);net();
 
@@ -192,15 +219,22 @@ function chunk(text,book){
 
 /* ---------- readiness state ---------- */
 const S={lib:0,books:0,embed:"off",think:"off",kind:""};
+function renderDiag(){const e=$("#dgStat");if(!e)return;
+  e.textContent=S.think==="ready"?(S.kind==="gpu"?"Ready, "+CUR.replace("-MLC",""):"Ready, basic mode"):S.think==="loading"?"Loading":"Not loaded";
+  $("#dgGpu").textContent=GPUINFO||(navigator.gpu?"Not checked yet":"WebGPU not available");
+  $("#dgErr").textContent=LASTERR||"None"}
 function renderSetup(){
-  const ul=$("#steps");if(!ul)return;
+  renderDiag();const ul=$("#steps");if(!ul)return;
   const row=(st,t,d,go)=>`<li class="${st}"${go?` data-go="${go}"`:""}><span class="ic">${st==="done"?"✓":st==="busy"?'<i class="spin sm"></i>':""}</span><div><b>${t}</b><small>${d}</small></div></li>`;
   const st=k=>S[k]==="ready"?"done":S[k]==="loading"?"busy":"todo";
+  const deepOn=flag("mode")==="deep"&&!!flag("key");
   ul.innerHTML=
-    row(S.lib?"done":"todo","Your library",S.lib?`${S.lib} passages from ${S.books} ${S.books===1?"book":"books"}`:"Empty. Tap to add a book, note, or PDF","lib")+
+    row(S.lib?"done":"todo","Your library",S.lib?`${pl(S.lib,"passage")} from ${pl(S.books,"book")}`:"Empty. Tap to add a book, note, or PDF","lib")+
     row(st("embed"),"Search",S.embed==="ready"?"Ready":S.embed==="loading"?"Preparing…":"One-time download, about 25 MB")+
-    row(st("think"),"Thinker",S.think==="ready"?(S.kind==="gpu"?"Ready. Runs on this phone":"Ready. Basic mode"):S.think==="loading"?"Preparing…":"One-time download, about 1 GB. Works offline after that");
-  $("#prep").hidden=S.embed==="loading"||S.think==="loading"||(S.embed==="ready"&&S.think==="ready");
+    (deepOn?row("done","Deep advisor",`On, ${flag("model")||DEFMODEL}. Needs internet`,"lib"):
+      row(st("think"),"Private thinker",S.think==="ready"?(S.kind==="gpu"?"Ready. Runs on this phone":"Ready. Basic mode"):S.think==="loading"?"Preparing…":"Optional, about 1 GB. For deeper answers, set up Deep mode in Library","lib"));
+  $("#prep").textContent=deepOn?"Get search ready":"Get everything ready";
+  $("#prep").hidden=S.embed==="loading"||S.think==="loading"||(S.embed==="ready"&&(deepOn||S.think==="ready"));
 }
 $("#steps").onclick=e=>{if(e.target.closest("[data-go]"))show("lib")};
 async function refreshAll(){STATS=null;const all=await allChunks();S.lib=all.length;S.books=new Set(all.map(c=>c.book)).size;renderSetup()}
@@ -214,7 +248,7 @@ const getEmbedder=()=>embP||=(async()=>{
     const e=await pipeline("feature-extraction","Xenova/all-MiniLM-L6-v2",{dtype:"q8",progress_callback:prog});
     flag("embed","1");S.embed="ready";return e}
   catch(err){S.embed="off";embP=null;throw err}
-  finally{renderSetup();idle()}})();
+  finally{renderSetup();if(inWork)busy("Search is ready","Continuing",null);else idle()}})();
 async function embed(texts){const e=await getEmbedder();
   const o=await e(texts,{pooling:"mean",normalize:true});return o.tolist().map(v=>Float32Array.from(v))}
 const dot=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
@@ -222,7 +256,7 @@ const dot=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
 async function addChunks(book,list,base=0){
   const have=new Set((await allChunks()).map(c=>c.text));
   const cs=list.filter(c=>!have.has(c.text));if(!cs.length)return 0;
-  const t0=Date.now();
+  const t0=Date.now();busy(`Reading "${book}"`,`${base?"Step 2 of 2. ":""}Starting to index ${cs.length} passages`,base,{cancel:true});
   for(let i=0;i<cs.length;i+=16){
     if(cancel)break;
     const part=cs.slice(i,i+16);const vs=await embed(part.map(c=>c.text));
@@ -256,36 +290,44 @@ async function readPdf(file,book){
   return addChunks(book,cs,40)}
 
 /* ---------- the thinker ---------- */
-let thinkP,ENG=null;
-const TIERS=["Qwen2.5-1.5B-Instruct-q4f16_1-MLC","Qwen2.5-1.5B-Instruct-q4f32_1-MLC","Qwen2.5-0.5B-Instruct-q4f16_1-MLC","Qwen2.5-0.5B-Instruct-q4f32_1-MLC"];
+let thinkP,ENG=null,LASTERR="",GPUINFO="",CUR="";
 async function getThinker(){thinkP||=loadThinker();const g=await thinkP;if(!g)thinkP=null;return g}
 async function dropThinker(){thinkP=null;S.think="off";try{await ENG?.unload()}catch{}ENG=null;renderSetup()}
+async function gpuTiers(){
+  const ad=await navigator.gpu.requestAdapter();
+  if(!ad)throw new Error("No graphics adapter available to the browser");
+  const f16=ad.features.has("shader-f16"),q=f16?"q4f16_1":"q4f32_1";
+  GPUINFO=`WebGPU on, fast mode ${f16?"yes":"no"}, buffer ${Math.round((ad.limits.maxBufferSize||0)/1e6)} MB`;
+  return [`Qwen2.5-1.5B-Instruct-${q}-MLC`,`Qwen2.5-0.5B-Instruct-${q}-MLC`]}
 async function loadThinker(){
   S.think="loading";renderSetup();
   try{
-    if(navigator.gpu){
+    let tiers=null;
+    if(navigator.gpu){try{tiers=await gpuTiers()}catch(e){LASTERR=String(e.message||e)}}
+    if(tiers){
       const wl=await import(WL);
-      for(let t=+(flag("tier")||0);t<TIERS.length;t++){
+      for(let t=Math.min(+(flag("tier")||0),tiers.length-1);t<tiers.length;t++){
         try{
-          task=t<2?"Loading the thinker":"Loading a smaller thinker";busy(task,"Starting",null);
+          task=t?"Loading a smaller thinker":"Loading the thinker";busy(task,"Starting",null);
           flag("loading","1");flag("tier",t);
-          ENG=await wl.CreateMLCEngine(TIERS[t],{initProgressCallback:p=>busy(task,p.text,p.progress*100)});
-          flag("loading","0");S.kind="gpu";S.think="ready";flag("think","1");
+          ENG=await wl.CreateMLCEngine(tiers[t],{initProgressCallback:p=>busy(task,p.text,p.progress*100)});
+          flag("loading","0");CUR=tiers[t];S.kind="gpu";S.think="ready";flag("think","1");
           const eng=ENG;
           return async(messages,onTok)=>{
-            const st=await eng.chat.completions.create({stream:true,temperature:0.3,max_tokens:300,messages});
+            const st=await eng.chat.completions.create({stream:true,temperature:0.3,repetition_penalty:1.15,max_tokens:300,messages});
             for await(const part of st)onTok(part.choices[0]?.delta?.content||"")};
-        }catch(e){console.error(e);flag("loading","0");try{await ENG?.unload()}catch{}ENG=null}}
+        }catch(e){console.error(e);LASTERR=`${tiers[t]}: ${e.message||e}`;flag("loading","0");try{await ENG?.unload()}catch{}ENG=null}}
       return null}
-    task="Loading the basic thinker";busy(task,"One-time download, about 400 MB",0);
+    if(flag("fb")==="bad"){LASTERR=LASTERR||"The basic thinker crashed this phone before, so it is turned off.";return null}
+    task="Loading the basic thinker";busy(task,"One-time download, about 400 MB",0);flag("loading","ort");
     const {pipeline,TextStreamer}=await import(TF);
     const g=await pipeline("text-generation","onnx-community/Qwen2.5-0.5B-Instruct",{dtype:"q4",progress_callback:prog});
-    S.kind="basic";S.think="ready";flag("think","1");
+    flag("loading","0");S.kind="basic";S.think="ready";flag("think","1");
     return async(messages,onTok)=>{
       const st=new TextStreamer(g.tokenizer,{skip_prompt:true,skip_special_tokens:true,callback_function:onTok});
-      await g(messages,{max_new_tokens:250,do_sample:false,streamer:st})};
-  }catch(e){console.error(e);S.think="off";return null}
-  finally{renderSetup();idle()}}
+      await g(messages,{max_new_tokens:250,do_sample:false,repetition_penalty:1.2,streamer:st})};
+  }catch(e){console.error(e);LASTERR=String(e.message||e);flag("loading","0");S.think="off";return null}
+  finally{renderSetup();if(!inWork)idle()}}
 
 /* ---------- the tree: which parts of your life each book grows ---------- */
 const TREE=[
@@ -362,7 +404,7 @@ async function renderTree(){
     const tx=Math.max(34,Math.min(326,ex+Math.sin(ar)*62)),ty=Math.max(14,ey-Math.cos(ar)*54);
     g+=`<text class="bl" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle">${TREE[bi].s}</text></g>`});
   box.classList.remove("has-sel");
-  box.innerHTML=`<svg viewBox="0 0 360 440" role="img" aria-label="Your tree of knowledge"><path d="M60 424H300" stroke="var(--line)" stroke-width="2" stroke-linecap="round"/><path d="M180 424V298" stroke="var(--mute)" stroke-width="16" stroke-linecap="round" opacity=".55"/>${g}</svg>`;
+  box.innerHTML=`<svg viewBox="0 0 360 440" role="img" aria-label="Your tree of knowledge"><path d="M60 424H300" stroke="var(--line)" stroke-width="2" stroke-linecap="round"/><path d="M180 424V298" stroke="var(--trunk)" stroke-width="15" stroke-linecap="round"/>${g}</svg>`;
   pick(grown.reduce((a,b)=>st.br[b]>st.br[a]?b:a))}
 
 function pick(bi){
@@ -371,18 +413,18 @@ function pick(bi){
   const st=STATS,B=TREE[bi],d=$("#tdet"),col=`hsl(${B.h} 55% 50%)`;d.textContent="";
   const t=el("div","sec",B.n);t.style.color=col;d.append(t);
   const g1=el("div","grp");
-  g1.append(el("div",null,`${st.br[bi]} passages, ${Math.round(st.br[bi]/st.total*100)}% of your library`));
+  g1.append(el("div",null,`${pl(st.br[bi],"passage")}, ${Math.round(st.br[bi]/st.total*100)}% of your library`));
   LEAVES.map((_,j)=>j).filter(j=>LEAVES[j].b===bi&&st.leaf[j]>0).sort((x,y)=>st.leaf[y]-st.leaf[x]).forEach(j=>{
     const r=el("div"),h=el("div","row");h.append(el("span",null,LEAVES[j].n),el("span",null,String(st.leaf[j])));h.lastChild.style.color="var(--mute)";
     const bar=el("div","lb"),f=el("div");f.style.width=Math.round(st.leaf[j]/st.br[bi]*100)+"%";f.style.background=col;bar.append(f);r.append(h,bar);g1.append(r)});
   d.append(g1,el("div","sec","Books growing this branch"));
   const g2=el("div","grp");
   Object.entries(st.books).filter(([,v])=>v[bi]>0).sort((x,y)=>y[1][bi]-x[1][bi]).forEach(([name,v])=>{
-    const r=el("div","row"),l=el("div",null,name);l.append(el("small",null,`${v[bi]} passages, ${Math.round(v[bi]/st.bt[name]*100)}% of this book`));r.append(l);g2.append(r)});
+    const r=el("div","row"),l=el("div",null,name);l.append(el("small",null,`${pl(v[bi],"passage")}, ${Math.round(v[bi]/st.bt[name]*100)}% of this book`));r.append(l);g2.append(r)});
   const go=el("button","p wide","Ask within "+B.s);go.style.marginTop="16px";go.onclick=()=>{scope=bi;show("ask")};
   d.append(g2,go);
   const dorm=TREE.filter((_,i)=>st.br[i]===0).map(x=>x.s).join(", ");
-  if(st.un)d.append(el("p","note",`${st.un} passages did not clearly fit any branch.`));
+  if(st.un)d.append(el("p","note",`${pl(st.un,"passage")} did not clearly fit any branch.`));
   if(dorm)d.append(el("p","note","Not grown yet: "+dorm+". Feed a book on these to grow them."))}
 $("#tree").onclick=e=>{const x=e.target.closest(".br");if(x)pick(+x.dataset.b)};
 $("#tree").onkeydown=e=>{if(e.key==="Enter"){const x=e.target.closest(".br");if(x)pick(+x.dataset.b)}};
@@ -392,7 +434,7 @@ function show(tab){cur=tab;
   $("#vAsk").hidden=tab!=="ask";$("#vTree").hidden=tab!=="tree";$("#vLib").hidden=tab!=="lib";$("#comp").hidden=tab!=="ask";
   for(const [k,id] of [["ask","#tAsk"],["tree","#tTree"],["lib","#tLib"]])$(id).setAttribute("aria-current",k===tab?"page":"false");
   $("#scope").hidden=!(tab==="ask"&&scope!=null);if(scope!=null)$("#scopeName").textContent=TREE[scope].n;
-  if(tab==="lib"){renderBooks();renderStore()}
+  if(tab==="lib"){renderBooks();renderStore();renderBrain()}
   if(tab==="tree")renderTree().catch(e=>say("Could not draw the tree: "+e.message))}
 $("#tAsk").onclick=()=>show("ask");$("#tTree").onclick=()=>show("tree");$("#tLib").onclick=()=>show("lib");
 $("#scopeX").onclick=()=>{scope=null;show("ask")};
@@ -403,7 +445,7 @@ async function renderBooks(){
   const box=$("#books");box.textContent="";const names=Object.keys(m);
   if(!names.length){const d=document.createElement("div");d.textContent="Nothing here yet.";d.style.color="var(--mute)";box.append(d)}
   names.forEach(b=>{const d=document.createElement("div");d.className="row";
-    const l=el("div",null,b);l.append(el("small",null,m[b]+" passages"));
+    const l=el("div",null,b);l.append(el("small",null,pl(m[b],"passage")));
     const bp=st&&st.books[b];
     if(bp){const top=bp.map((n,i)=>[i,n/m[b]]).filter(x=>x[1]>=.1).sort((x,y)=>y[1]-x[1]).slice(0,2);
       const ch=el("div");top.forEach(([i,f])=>{const c=el("span","bch",`${TREE[i].s} ${Math.round(f*100)}%`);c.style.setProperty("--h",TREE[i].h);ch.append(c)});l.append(ch)}
@@ -431,8 +473,34 @@ $("#addPaste").onclick=async()=>{
   if(!t){say("Paste some text first.");return}
   try{await work(()=>addText(b,t));$("#paste").value="";$("#title").value="";say("Added to your library.")}catch(err){say("Could not save: "+err.message)}
   renderBooks();refreshAll()};
-$("#hCancel").onclick=()=>{cancel=true;$("#hTitle").textContent="Stopping…"};
-$("#prep").onclick=async()=>{try{await work(async()=>{await getEmbedder();await getThinker()})}catch(err){say("Could not finish: "+err.message)}};
+$("#hCancel").onclick=()=>{
+  if(/^(Loading|Preparing|Thinking)/.test($("#hTitle").textContent)){flag("loading","0");flag("warm","0");location.reload();return}
+  cancel=true;$("#hTitle").textContent="Stopping…"};
+$("#newChat").onclick=()=>{HIST.length=0;$("#chat").textContent="";$("#newChat").hidden=true;
+  const h=el("div","hero");h.id="hero";h.append(el("h2",null,"New conversation."),el("p","sub","Describe what is on your mind."));$("#chat").append(h)};
+function renderBrain(){$("#bMode").value=flag("mode")||"local";$("#bKey").value=flag("key")||"";$("#bModel").value=flag("model")||DEFMODEL;$("#bBase").value=flag("base")||DEFBASE}
+const saveBrain=()=>{flag("key",$("#bKey").value.trim());flag("model",$("#bModel").value.trim()||DEFMODEL);flag("base",$("#bBase").value.trim()||DEFBASE)};
+["#bKey","#bModel","#bBase"].forEach(id=>$(id).onchange=saveBrain);
+$("#bMode").onchange=()=>{saveBrain();const m=$("#bMode").value;
+  if(m==="deep"){
+    if(!flag("key")){say("Add your API key first.");$("#bMode").value="local";return}
+    if(!confirm("Deep mode sends your question and up to 8 matching passages from your library to the online service to write the answer. Your full library stays on this phone. Continue?")){$("#bMode").value="local";return}}
+  flag("mode",m);renderSetup();say(m==="deep"?"Deep mode is on.":"Private mode is on.")};
+$("#bGet").onclick=()=>window.open("https://console.groq.com/keys","_blank","noopener");
+$("#bTest").onclick=async()=>{saveBrain();
+  if(!flag("key")){say("Paste your API key first.");return}
+  busy("Testing connection","Contacting the service",null);
+  try{const base=(flag("base")||DEFBASE).replace(/\/+$/,"");
+    const r=await fetch(base+"/models",{headers:{Authorization:"Bearer "+flag("key")}});
+    if(!r.ok)throw new Error(r.status===401?"The key was rejected":"The service replied "+r.status);
+    const ids=((await r.json()).data||[]).map(m=>m.id);const dl=$("#mlist");dl.textContent="";
+    ids.forEach(i=>{const o=document.createElement("option");o.value=i;dl.append(o)});
+    say(`Connected. ${ids.length} models available.`)}
+  catch(e){say("Could not connect: "+(e.message||e)+". Failed to fetch usually means the service blocks browsers.")}
+  finally{idle()}};
+$("#dgReset").onclick=async()=>{flag("tier",0);flag("loading","0");flag("fb","0");LASTERR="";await dropThinker();say("Thinker reset. It loads again when you ask.")};
+$("#dgSmall").onclick=async()=>{flag("tier",1);await dropThinker();say("The smaller thinker will be used next.")};
+$("#prep").onclick=async()=>{try{await work(async()=>{await getEmbedder();if(!(flag("mode")==="deep"&&flag("key")))await getThinker()})}catch(err){say("Could not finish: "+err.message)}};
 
 $("#exp").onclick=async()=>{
   const all=(await allChunks()).map(c=>({book:c.book,n:c.n,page:c.page,text:c.text,vec:Array.from(c.vec)}));
@@ -454,6 +522,49 @@ $("#comp").onsubmit=async e=>{e.preventDefault();
   try{await work(()=>ask(text))}catch(err){console.error(err);say("Something went wrong: "+err.message)}
   $("#go").disabled=false};
 
+const DEFMODEL="openai/gpt-oss-120b",DEFBASE="https://api.groq.com/openai/v1",HIST=[];
+const ADVISOR=`You are Erudite, a wise, warm and direct personal advisor. The person keeps a private library of books and notes. The numbered PASSAGES in their message are your only source of advice from those books.
+Think like an expert mentor:
+1. Work out what the person really needs: the situation, the goal behind the words, and any constraint. Do not just answer the literal words.
+2. Draw on several passages. Compare the authors. If they disagree, say so and judge which fits this situation.
+3. Give one clear recommendation with the reasoning, then 2 to 3 concrete steps for the next day or week.
+4. Cite passages like [1] or [2][3] for every idea that comes from them. Never invent quotes or claim a book says something the passages do not say. You may use your own reasoning to connect and apply the ideas, and then you say "my reasoning".
+5. If the passages do not cover the need, say so honestly, give your best brief reasoning, and name the kind of book that would help.
+Write in plain text with no markdown symbols. Use exactly these labelled parts:
+What I hear: one or two sentences.
+What your books say: the synthesis, with citations.
+My advice: the decisive recommendation and why.
+Try this: 1) 2) 3)
+Remember: one line.
+Stay under 260 words. No filler. For follow-up questions, use the conversation so far.`;
+function fmtAdvice(el0,text){
+  el0.textContent="";
+  text.replace(/\s+(?=[2-9]\)\s)/g,"\n").split("\n").forEach(line=>{
+    const m=line.match(/^\s*(What I hear|What your books say|My advice|Try this|Remember)\s*:\s*(.*)$/i);
+    if(m){el0.append(el("b",null,m[1]));if(m[2])el0.append(el("div","ln",m[2]))}
+    else if(line.trim())el0.append(el("div","ln",line.trim()))})}
+async function deepAnswer(msgs,onTok){
+  const base=(flag("base")||DEFBASE).replace(/\/+$/,""),model=flag("model")||DEFMODEL;
+  const body={model,messages:msgs,stream:true,temperature:0.4,max_tokens:1800};
+  if(/gpt-oss/.test(model))body.reasoning_effort="medium";
+  const r=await fetch(base+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+flag("key")},body:JSON.stringify(body)});
+  if(!r.ok){const e=new Error(r.status===401?"The API key was rejected":r.status===429?"The free limit is used up for now":r.status===404?"That model was not found":"The service replied "+r.status);e.status=r.status;throw e}
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
+  for(;;){const {done,value}=await rd.read();if(done)return;
+    buf+=dec.decode(value,{stream:true});const lines=buf.split("\n");buf=lines.pop();
+    for(const ln of lines){if(!ln.startsWith("data:"))continue;const d=ln.slice(5).trim();if(d==="[DONE]")return;
+      try{const t=JSON.parse(d).choices?.[0]?.delta?.content;if(t)onTok(t)}catch{}}}}
+
+async function shortAnswer(hits,qv){
+  const sents=[];
+  hits.slice(0,3).forEach((h,i)=>{
+    (h.c.text.match(/[^.!?]+[.!?]+["'’”)]*/g)||[]).map(x=>x.trim()).filter(x=>x.length>=35&&x.length<=320)
+      .forEach(x=>sents.push({t:x,i,k:sents.length}))});
+  if(!sents.length)return null;
+  const vs=await embed(sents.map(x=>x.t));
+  const top=sents.map((x,j)=>({x,s:dot(qv,vs[j])})).sort((a,b)=>b.s-a.s).slice(0,2).sort((a,b)=>a.x.k-b.x.k);
+  return top.map(({x})=>`• ${x.t} [${x.i+1}]`).join("\n")}
+
 async function ask(text){
   $("#hero")?.remove();
   const chat=$("#chat");
@@ -464,13 +575,14 @@ async function ask(text){
   const all=(await allChunks()).filter(c=>c.text.length>=60);
   if(!all.length){ae.textContent="Your library is empty. Add something in Library first.";return}
   busy("Searching your library","Finding the most relevant passages");
-  const [qv]=await embed([text]);
+  const pq=[...HIST].reverse().find(m=>m.role==="user")?.content;
+  const [qv]=await embed([pq&&text.length<45?pq+". "+text:text]);
   const st=await getStats(false);let pool=all;
   if(scope!=null&&st){pool=all.filter(c=>{const k=st.cls.get(c.id);return k>=0&&LEAVES[k].b===scope});
     if(!pool.length){idle();ae.textContent=`Nothing in your library is sorted under ${TREE[scope].n} yet. Clear the scope, or add a book on that subject.`;return}}
   let topic="";if(PROTO){let bi=-1,bs=.2;PROTO.forEach((pv,i)=>{const sc=dot(qv,pv);if(sc>bs){bs=sc;bi=i}});if(bi>=0)topic=" · "+TREE[LEAVES[bi].b].n}
-  const seen=new Set();
-  const hits=pool.map(c=>({c,s:dot(qv,c.vec)})).sort((a,b)=>b.s-a.s).filter(h=>!seen.has(h.c.text)&&seen.add(h.c.text)).slice(0,4).filter(h=>h.s>0.25);
+  const seen=new Set(),cnt={},key=flag("key"),deep=flag("mode")==="deep"&&!!key&&navigator.onLine;
+    const hits=pool.map(c=>({c,s:dot(qv,c.vec)})).sort((a,b)=>b.s-a.s).filter(h=>!seen.has(h.c.text)&&seen.add(h.c.text)).filter(h=>h.s>0.25).filter(h=>(cnt[h.c.book]=(cnt[h.c.book]||0)+1)<=(deep?3:9)).slice(0,deep?8:4);
   idle();
   if(!hits.length){ae.textContent="Your library does not seem to cover this. Try adding a book that speaks to it, or describe the situation differently.";return}
 
@@ -481,18 +593,35 @@ async function ask(text){
     const p=document.createElement("div");p.textContent=h.c.text;d.append(b,p);src.append(d)});
   chat.append(src);down();
 
-  const ctx=hits.map((h,i)=>`[${i+1}] (${h.c.book}) ${h.c.text}`).join("\n\n");
+  const ctx=hits.slice(0,4).map((h,i)=>`[${i+1}] (${h.c.book}) ${h.c.text}`).join("\n\n");
   const msgs=[
     {role:"system",content:"You are Erudite, a calm advisor. Use ONLY the numbered passages. Reply in simple plain English, under 120 words, in this order: 1) Answer: one or two clear sentences. 2) Why: what the books say, citing like [1]. 3) Do this today: one small concrete action. If the passages do not address the question, say so in one sentence. Never invent quotes or facts."},
     {role:"user",content:`Passages:\n${ctx}\n\nMy situation: ${text}`}];
+  $("#newChat").hidden=false;
+  if(deep){
+    busy("Thinking",`Reading ${pl(hits.length,"passage")} from ${pl(new Set(hits.map(h=>h.c.book)).size,"source")}`);
+    const dctx=hits.map((h,i)=>`[${i+1}] (${h.c.book}${h.c.page?", page "+h.c.page:""}) ${h.c.text}`).join("\n\n");
+    const dmsgs=[{role:"system",content:ADVISOR},...HIST,{role:"user",content:`PASSAGES\n${dctx}\n\nMY SITUATION: ${text}`}];
+    let first=true,full="";
+    try{
+      await deepAnswer(dmsgs,t=>{if(first){idle();src.open=false;first=false}full+=t;fmtAdvice(ae,full);down()});
+      if(!full.trim())throw new Error("The service returned an empty answer");
+      HIST.push({role:"user",content:text},{role:"assistant",content:full});HIST.splice(0,Math.max(0,HIST.length-6));
+      ae.after(el("div","note",`Deep answer from ${flag("model")||DEFMODEL}. Sent: your question and ${pl(hits.length,"passage")}.`));return}
+    catch(err){console.error(err);idle();ae.textContent="";say((err.message||"Deep mode failed")+". Using private mode instead.")}
+  }
+  const fallback=async reason=>{
+    idle();const sa=await shortAnswer(hits,qv).catch(()=>null);src.open=false;
+    ae.textContent=sa?"In short, from your books:\n"+sa:"Here are the closest passages from your books.";
+    ae.after(el("div","note",reason+" Close other apps and try again."+(LASTERR?" Detail: "+LASTERR:"")))};
   for(let attempt=0;attempt<2;attempt++){
     const think=await getThinker();
-    if(!think){idle();ae.textContent="The thinker could not start on this phone, so only the passages are shown. Close other apps and try again.";return}
+    if(!think){await fallback("The written-answer thinker could not start on this phone.");return}
     busy("Thinking",`Reading ${hits.length} passages and writing an answer`);ae.textContent="";
     let first=true;
     try{await think(msgs,t=>{if(first){idle();src.open=false;first=false}ae.textContent+=t;down()});return}
-    catch(err){console.error(err);await dropThinker()}}
-  idle();ae.textContent="The thinker stopped twice, usually because the iPhone ran short of memory. Close other apps, reopen Erudite and try again. Your passages are above."}
+    catch(err){console.error(err);LASTERR=String(err.message||err);await dropThinker();if(attempt===0)say("The thinker stopped. Restarting it once.")}}
+  await fallback("The thinker stopped twice, usually because the iPhone ran short of memory.")}
 
 /* ---------- start ---------- */
 refreshAll();
@@ -502,8 +631,8 @@ async function purgeTiny(){const all=await allChunks();const t=all.filter(c=>c.t
   try{await navigator.storage?.persist?.()}catch{}
   try{await purgeTiny()}catch{}
   await refreshAll();
-  if(flag("loading")==="1"){flag("loading","0");flag("tier",Math.min(+(flag("tier")||0)+1,TIERS.length-1));
-    say("The thinker ran out of memory last time. Switching to a smaller one.")}
+  if(flag("loading")==="1"){flag("loading","0");flag("tier",1);say("The thinker ran out of memory last time. Switching to a smaller one.")}
+  if(flag("loading")==="ort"){flag("loading","0");flag("fb","bad");say("The basic thinker ran out of memory, so it is turned off.")}
   if(flag("warm")==="1"){flag("warm","0");say("Started in safe mode after a memory problem. Models load when you ask.");return}
   try{if(flag("embed")){flag("warm","1");await getEmbedder();flag("warm","0")}}catch(e){flag("warm","0");console.error(e)}
 })();
